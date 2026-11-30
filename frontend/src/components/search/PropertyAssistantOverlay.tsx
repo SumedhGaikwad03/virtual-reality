@@ -14,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 import { useAssistant } from "../../context/AssistantContext";
 import { SearchAssistant } from "./SearchAssistant";
 import { TaraAvatar } from "./TaraAvatar";
+import "../../styles/search.css";
 
 export function PropertyAssistantOverlay() {
   const { isOpen, closeAssistant, searchChat } = useAssistant();
