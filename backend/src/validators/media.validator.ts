@@ -173,24 +173,69 @@ function validateContextOwnership(
   return false;
 }
 
-// Ensures that the uploaded file MIME type matches the declared MediaType
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+  "image/bmp",
+  "image/tiff",
+]);
+
+const ALLOWED_VIDEO_MIME_TYPES = new Set([
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+  "video/ogg",
+  "video/x-msvideo",
+  "video/x-matroska",
+  "video/3gpp",
+]);
+
+const ALLOWED_DOCUMENT_MIME_TYPES = new Set([
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+  "text/csv",
+]);
+
+function isValidHttpUrl(value: unknown): value is string {
+  if (typeof value !== "string" || value.trim() === "") {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+// Ensures that the uploaded file MIME type belongs to an explicit safe allowlist for the declared MediaType
 function isCompatibleMimeType(
   type: unknown,
   mimeType: string,
 ) {
+  const normalized = mimeType.split(";")[0]?.trim().toLowerCase() ?? "";
+
   if (type === "IMAGE") {
-    return mimeType.startsWith("image/");
+    return ALLOWED_IMAGE_MIME_TYPES.has(normalized);
   }
 
   if (type === "VIDEO") {
-    return mimeType.startsWith("video/");
+    return ALLOWED_VIDEO_MIME_TYPES.has(normalized);
   }
 
   if (type === "DOCUMENT") {
-    return (
-      !mimeType.startsWith("image/") &&
-      !mimeType.startsWith("video/")
-    );
+    return ALLOWED_DOCUMENT_MIME_TYPES.has(normalized);
   }
 
   return false;
@@ -313,11 +358,11 @@ export function validateMediaUrlCreation(
 ) {
   const body = req.body as MediaUploadBody & { url?: unknown };
 
-  if (typeof body.url !== "string" || body.url.trim() === "") {
+  if (!isValidHttpUrl(body.url)) {
     next(
       mediaValidationError(
         "INVALID_MEDIA_REQUEST",
-        "Media URL is required",
+        "Media URL must be a valid HTTP or HTTPS URL",
       ),
     );
     return;

@@ -18,17 +18,59 @@ export class ImportScraperError extends Error {
 
 function isPrivateIpv4(address: string) {
   const parts = address.split(".").map(Number);
-  return parts[0] === 10 || parts[0] === 127 ||
+  if (parts.length !== 4 || parts.some((p) => !Number.isInteger(p) || p < 0 || p > 255)) {
+    return true;
+  }
+  return (
+    parts[0] === 0 ||
+    parts[0] === 10 ||
+    parts[0] === 127 ||
+    (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) ||
     (parts[0] === 169 && parts[1] === 254) ||
     (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
-    (parts[0] === 192 && parts[1] === 168) || parts[0] === 0;
+    (parts[0] === 192 && parts[1] === 168) ||
+    (parts[0] === 198 && (parts[1] === 18 || parts[1] === 19)) ||
+    parts[0] >= 224
+  );
 }
 
-function isPrivateAddress(address: string) {
-  if (isIP(address) === 4) return isPrivateIpv4(address);
-  const normalized = address.toLowerCase();
-  return normalized === "::1" || normalized.startsWith("fc") ||
-    normalized.startsWith("fd") || normalized.startsWith("fe80:");
+export function isPrivateAddress(address: string) {
+  const normalized = address.toLowerCase().replace(/^\[|\]$/g, "").split("%")[0] ?? "";
+  if (isIP(normalized) === 4) {
+    return isPrivateIpv4(normalized);
+  }
+
+  // Handle IPv4-mapped IPv6 addresses (e.g., ::ffff:127.0.0.1 or ::ffff:7f00:1)
+  if (normalized.startsWith("::ffff:")) {
+    const mapped = normalized.slice(7);
+    if (isIP(mapped) === 4) {
+      return isPrivateIpv4(mapped);
+    }
+    const hexParts = mapped.split(":");
+    if (hexParts.length === 2) {
+      const hi = Number.parseInt(hexParts[0], 16);
+      const lo = Number.parseInt(hexParts[1], 16);
+      if (Number.isInteger(hi) && Number.isInteger(lo)) {
+        const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+        return isPrivateIpv4(ipv4);
+      }
+    }
+    return true;
+  }
+
+  const firstHextet = normalized.split(":")[0] ?? "";
+  const firstValue = Number.parseInt(firstHextet || "0", 16);
+
+  return (
+    normalized === "::" ||
+    normalized === "::1" ||
+    normalized === "0:0:0:0:0:0:0:0" ||
+    normalized === "0:0:0:0:0:0:0:1" ||
+    normalized.startsWith("fc") ||
+    normalized.startsWith("fd") ||
+    normalized.startsWith("ff") ||
+    (Number.isInteger(firstValue) && firstValue >= 0xfe80 && firstValue <= 0xfebf)
+  );
 }
 
 async function assertSafeUrl(rawUrl: string) {
@@ -100,13 +142,24 @@ function jsonLdObjects(html: string) {
   }).filter((value): value is Record<string, unknown> => typeof value === "object" && value !== null);
 }
 
+function toSafeHttpUrl(rawUrl: string, baseUrl?: URL): string | null {
+  try {
+    const parsed = baseUrl ? new URL(rawUrl, baseUrl) : new URL(rawUrl);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function extractMedia(html: string, pageUrl: URL): ImportMediaPreview[] {
   const media: ImportMediaPreview[] = [];
   for (const match of html.matchAll(/<img[^>]+(?:src|data-src)=["']([^"']+)["']/gi)) {
-    try { media.push({ url: new URL(decodeHtml(match[1]), pageUrl).toString(), type: "IMAGE", category: "GALLERY" }); } catch { /* ignore malformed candidates */ }
+    const safeUrl = toSafeHttpUrl(decodeHtml(match[1]), pageUrl);
+    if (safeUrl) media.push({ url: safeUrl, type: "IMAGE", category: "GALLERY" });
   }
   for (const match of html.matchAll(/<a[^>]+href=["']([^"']+\.(?:pdf|docx?|xlsx?)(?:\?[^"']*)?)["']/gi)) {
-    try { media.push({ url: new URL(decodeHtml(match[1]), pageUrl).toString(), type: "DOCUMENT", category: "BROCHURE" }); } catch { /* ignore malformed candidates */ }
+    const safeUrl = toSafeHttpUrl(decodeHtml(match[1]), pageUrl);
+    if (safeUrl) media.push({ url: safeUrl, type: "DOCUMENT", category: "BROCHURE" });
   }
   return media.filter((item, index, items) => items.findIndex((candidate) => candidate.url === item.url) === index).slice(0, 100);
 }
@@ -149,7 +202,8 @@ export async function scrapeDeveloperProjectPage(rawUrl: string): Promise<Import
   const product = objects.find((value) => ["Product", "Residence", "ApartmentComplex"].includes(String(value["@type"]))) ?? objects.find((value) => typeof value.name === "string");
   const developerName = typeof organization?.name === "string" ? organization.name : siteName;
   const projectName = typeof product?.name === "string" ? product.name : title;
-  const logoUrl = typeof organization?.logo === "string" ? organization.logo : null;
+  const rawLogoUrl = typeof organization?.logo === "string" ? organization.logo : null;
+  const logoUrl = rawLogoUrl ? toSafeHttpUrl(rawLogoUrl, pageUrl) : null;
   const text = decodeHtml(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
   return {
     sourceUrl: pageUrl.toString(),
