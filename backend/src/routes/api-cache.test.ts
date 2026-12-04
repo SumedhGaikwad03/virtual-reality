@@ -238,6 +238,13 @@ describe("Public & Admin API Cache-Control Integration Tests", () => {
 
   // 13. Lead submission response cannot be cached
   test("13. POST /api/leads returns 201 with CACHE_POLICY_PRIVATE", async (t) => {
+    t.mock.method(adminRepository, "findFounder", async () => ({
+      id: validAdminId,
+      email: "founder@test.com",
+      name: "Founder",
+      role: "FOUNDER",
+      isActive: true,
+    }));
     t.mock.method(leadRepository, "create", async () => ({
       id: "lead-123",
       name: "Rohit Sharma",
