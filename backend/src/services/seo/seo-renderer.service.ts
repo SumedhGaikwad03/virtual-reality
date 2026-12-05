@@ -789,6 +789,19 @@ export async function generateHomeHtml(): Promise<string> {
           contactType: "customer service",
         },
       },
+      {
+        "@type": "VideoObject",
+        "@id": `${CANONICAL_ORIGIN}/#featured-interview`,
+        name: "Exclusive Interview with Mahindra Lifespaces | A Conversation with the Founder of Virtual Reality",
+        description:
+          "Check out this exclusive interview featuring Mahindra Lifespaces and the Founder of Virtual Reality. Discover insightful perspectives, industry experiences, real estate trends, and a conversation about the evolving landscape of the real estate industry.",
+        thumbnailUrl: ["https://i.ytimg.com/vi/yyrODW8KsT0/maxresdefault.jpg"],
+        embedUrl: "https://www.youtube-nocookie.com/embed/yyrODW8KsT0",
+        contentUrl: "https://youtu.be/yyrODW8KsT0",
+        publisher: {
+          "@id": `${CANONICAL_ORIGIN}/#organization`,
+        },
+      },
     ],
   };
 
@@ -836,6 +849,14 @@ export async function generateHomeHtml(): Promise<string> {
 
       ${featuredProjectsHtml}
       ${developersHtml}
+
+      <section class="home-seo-exclusive-interview" style="margin-top: 32px;">
+        <h2>Exclusive Interview with Mahindra Lifespaces</h2>
+        <p>
+          Exclusive Interview with Mahindra Lifespaces | A Conversation with the Founder of Virtual Reality.
+          Discover insightful perspectives, industry experiences, real estate trends, and a conversation about the evolving landscape of the real estate industry.
+        </p>
+      </section>
 
       <section style="margin-top: 32px;">
         <p><a href="/search" style="font-weight: 600; color: #1d4ed8;">Explore all properties &amp; search assistant &rarr;</a></p>

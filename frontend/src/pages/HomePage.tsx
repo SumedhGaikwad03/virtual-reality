@@ -18,6 +18,7 @@ import { AboutFooter } from "../components/home/AboutFooter";
 import { AtmosphericHero } from "../components/home/AtmosphericHero";
 import { ContactAdvisorySection } from "../components/home/ContactAdvisorySection";
 import { ExploreDevelopers } from "../components/home/ExploreDevelopers";
+import { ExclusiveInterviewSection } from "../components/home/ExclusiveInterviewSection";
 import { FeaturedProjects } from "../components/home/FeaturedProjects";
 import { FirmOverview } from "../components/home/FirmOverview";
 import { HomeGallery } from "../components/home/HomeGallery";
@@ -92,13 +93,16 @@ export function HomePage() {
       {/* 5. FIRM GALLERY / MOMENTS */}
       <HomeGallery media={site.homeMedia} />
 
-      {/* 6. FIRM OVERVIEW & FOUNDER IDENTITY */}
+      {/* 6. EXCLUSIVE INDUSTRY INTERVIEW */}
+      <ExclusiveInterviewSection />
+
+      {/* 7. FIRM OVERVIEW & FOUNDER IDENTITY */}
       <FirmOverview site={site} />
 
-      {/* 7. CONNECT & ADVISORY SECTION */}
+      {/* 8. CONNECT & ADVISORY SECTION */}
       <ContactAdvisorySection site={site} />
 
-      {/* 8. ABOUT / COMPANY / FOOTER */}
+      {/* 9. ABOUT / COMPANY / FOOTER */}
       <AboutFooter site={site} />
     </main>
   );
