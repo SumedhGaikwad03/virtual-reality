@@ -44,3 +44,12 @@ export const FEATURED_INTERVIEW = {
   ],
   ctaLabel: "Watch Full Interview",
 } as const;
+
+export function isFeaturedInterviewDeveloper(
+  slug?: string | null,
+  name?: string | null,
+): boolean {
+  const normalizedSlug = slug?.trim().toLowerCase() ?? "";
+  const normalizedName = name?.trim().toLowerCase() ?? "";
+  return normalizedSlug.includes("mahindra") || normalizedName.includes("mahindra");
+}
