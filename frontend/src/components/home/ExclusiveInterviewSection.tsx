@@ -17,7 +17,13 @@ import {
   getYouTubeThumbnailUrl,
 } from "../../utils/video";
 
-export function ExclusiveInterviewSection() {
+type ExclusiveInterviewSectionProps = {
+  advisoryHref?: string;
+};
+
+export function ExclusiveInterviewSection({
+  advisoryHref = "#contact",
+}: ExclusiveInterviewSectionProps = {}) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [useFallbackThumb, setUseFallbackThumb] = useState(false);
   const [hasPreconnected, setHasPreconnected] = useState(false);
@@ -148,7 +154,7 @@ export function ExclusiveInterviewSection() {
               </button>
             )}
 
-            <a href="#contact" className="interview-advisory-link">
+            <a href={advisoryHref} className="interview-advisory-link">
               Speak with Our Advisory Team →
             </a>
           </div>

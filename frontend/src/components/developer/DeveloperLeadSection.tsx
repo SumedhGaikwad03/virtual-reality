@@ -82,7 +82,11 @@ export function DeveloperLeadSection({ developer }: DeveloperLeadSectionProps) {
   }
 
   return (
-    <section className="developer-lead-section" aria-labelledby="developer-enquiry-heading">
+    <section
+      id="developer-enquiry"
+      className="developer-lead-section"
+      aria-labelledby="developer-enquiry-heading"
+    >
       <div className="developer-lead-card">
         <span className="section-eyebrow">ENQUIRE</span>
         <h2 id="developer-enquiry-heading" className="developer-lead-title">

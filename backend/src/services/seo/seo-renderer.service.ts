@@ -629,6 +629,37 @@ export async function generateProjectHtml(
   });
 }
 
+function isMahindraDeveloper(slug?: string | null, name?: string | null): boolean {
+  return (
+    (slug?.toLowerCase().includes("mahindra") ?? false) ||
+    (name?.toLowerCase().includes("mahindra") ?? false)
+  );
+}
+
+function buildFeaturedInterviewVideoObject() {
+  return {
+    "@type": "VideoObject",
+    "@id": `${CANONICAL_ORIGIN}/#featured-interview`,
+    name: "Exclusive Interview with Mahindra Lifespaces | A Conversation with the Founder of Virtual Reality",
+    description:
+      "Check out this exclusive interview featuring Mahindra Lifespaces and the Founder of Virtual Reality. Discover insightful perspectives, industry experiences, real estate trends, and a conversation about the evolving landscape of the real estate industry.",
+    thumbnailUrl: ["https://i.ytimg.com/vi/yyrODW8KsT0/maxresdefault.jpg"],
+    embedUrl: "https://www.youtube-nocookie.com/embed/yyrODW8KsT0",
+    contentUrl: "https://youtu.be/yyrODW8KsT0",
+    publisher: {
+      "@id": `${CANONICAL_ORIGIN}/#organization`,
+    },
+  };
+}
+
+const FEATURED_INTERVIEW_SEO_SECTION_HTML = `<section class="home-seo-exclusive-interview" style="margin-top: 32px;">
+        <h2>Exclusive Interview with Mahindra Lifespaces</h2>
+        <p>
+          Exclusive Interview with Mahindra Lifespaces | A Conversation with the Founder of Virtual Reality.
+          Discover insightful perspectives, industry experiences, real estate trends, and a conversation about the evolving landscape of the real estate industry.
+        </p>
+      </section>`;
+
 /**
  * 2. Generates SEO-optimized HTML for a public developer page.
  */
@@ -663,6 +694,8 @@ export async function generateDeveloperHtml(
     },
   }));
 
+  const includeInterview = isMahindraDeveloper(developerSlug, developerName);
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -693,6 +726,7 @@ export async function generateDeveloperHtml(
           },
         ],
       },
+      ...(includeInterview ? [buildFeaturedInterviewVideoObject()] : []),
     ],
   };
 
@@ -728,6 +762,7 @@ export async function generateDeveloperHtml(
       </header>
 
       ${projectsHtml}
+      ${includeInterview ? FEATURED_INTERVIEW_SEO_SECTION_HTML : ""}
     </main>
   `.trim();
 
@@ -789,19 +824,7 @@ export async function generateHomeHtml(): Promise<string> {
           contactType: "customer service",
         },
       },
-      {
-        "@type": "VideoObject",
-        "@id": `${CANONICAL_ORIGIN}/#featured-interview`,
-        name: "Exclusive Interview with Mahindra Lifespaces | A Conversation with the Founder of Virtual Reality",
-        description:
-          "Check out this exclusive interview featuring Mahindra Lifespaces and the Founder of Virtual Reality. Discover insightful perspectives, industry experiences, real estate trends, and a conversation about the evolving landscape of the real estate industry.",
-        thumbnailUrl: ["https://i.ytimg.com/vi/yyrODW8KsT0/maxresdefault.jpg"],
-        embedUrl: "https://www.youtube-nocookie.com/embed/yyrODW8KsT0",
-        contentUrl: "https://youtu.be/yyrODW8KsT0",
-        publisher: {
-          "@id": `${CANONICAL_ORIGIN}/#organization`,
-        },
-      },
+      buildFeaturedInterviewVideoObject(),
     ],
   };
 
@@ -850,13 +873,7 @@ export async function generateHomeHtml(): Promise<string> {
       ${featuredProjectsHtml}
       ${developersHtml}
 
-      <section class="home-seo-exclusive-interview" style="margin-top: 32px;">
-        <h2>Exclusive Interview with Mahindra Lifespaces</h2>
-        <p>
-          Exclusive Interview with Mahindra Lifespaces | A Conversation with the Founder of Virtual Reality.
-          Discover insightful perspectives, industry experiences, real estate trends, and a conversation about the evolving landscape of the real estate industry.
-        </p>
-      </section>
+      ${FEATURED_INTERVIEW_SEO_SECTION_HTML}
 
       <section style="margin-top: 32px;">
         <p><a href="/search" style="font-weight: 600; color: #1d4ed8;">Explore all properties &amp; search assistant &rarr;</a></p>

@@ -25,6 +25,8 @@ import { DeveloperHero } from "../components/developer/DeveloperHero";
 import { DeveloperIntro } from "../components/developer/DeveloperIntro";
 import { DeveloperLeadSection } from "../components/developer/DeveloperLeadSection";
 import { DeveloperProjects } from "../components/developer/DeveloperProjects";
+import { ExclusiveInterviewSection } from "../components/home/ExclusiveInterviewSection";
+import { isFeaturedInterviewDeveloper } from "../config/featured-interview";
 import { ContextualEnquiryModal } from "../components/common/ContextualEnquiryModal";
 import { useDeveloper } from "../components/developer/hooks/useDeveloper";
 import { useHeader } from "../context/HeaderContext";
@@ -111,7 +113,14 @@ export function DeveloperPage() {
         {/* 3. Projects by Developer Portfolio */}
         <DeveloperProjects developer={developer} />
 
-        {/* 4. Developer Enquiry (In-Page Conversion Section) */}
+        {/* 4. Exclusive Industry Interview (Mahindra Lifespaces) */}
+        {isFeaturedInterviewDeveloper(developer.slug, developer.name) && (
+          <div className="developer-interview-wrapper">
+            <ExclusiveInterviewSection advisoryHref="#developer-enquiry" />
+          </div>
+        )}
+
+        {/* 5. Developer Enquiry (In-Page Conversion Section) */}
         <DeveloperLeadSection developer={developer} />
       </main>
 
