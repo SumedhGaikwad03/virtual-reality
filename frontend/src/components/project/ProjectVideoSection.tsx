@@ -11,6 +11,7 @@
  */
 
 import type { Media } from "../../types/project";
+import { buildYouTubeEmbedUrl, extractYouTubeVideoId } from "../../utils/video";
 
 type ProjectVideoSectionProps = {
   media: Media[];
@@ -20,61 +21,6 @@ type VideoEmbedConfig = {
   kind: "iframe" | "native";
   embedUrl: string;
 };
-
-const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
-
-function extractYouTubeVideoId(rawUrl: string): string | null {
-  try {
-    const parsed = new URL(rawUrl.trim());
-    const hostname = parsed.hostname.toLowerCase().replace(/^www\./, "");
-
-    // 1. youtu.be shortlinks: https://youtu.be/VIDEO_ID
-    if (hostname === "youtu.be") {
-      const id = parsed.pathname.slice(1).split("/")[0]?.split("?")[0];
-      if (id && YOUTUBE_ID_REGEX.test(id)) {
-        return id;
-      }
-    }
-
-    // 2. youtube.com & youtube-nocookie.com (including m.youtube.com, etc.)
-    if (
-      hostname === "youtube.com" ||
-      hostname.endsWith(".youtube.com") ||
-      hostname === "youtube-nocookie.com" ||
-      hostname.endsWith(".youtube-nocookie.com")
-    ) {
-      // /watch?v=VIDEO_ID (or any query param order: /watch?feature=shared&v=VIDEO_ID)
-      if (parsed.pathname === "/watch") {
-        const v = parsed.searchParams.get("v");
-        if (v && YOUTUBE_ID_REGEX.test(v)) {
-          return v;
-        }
-      }
-
-      // /embed/VIDEO_ID, /shorts/VIDEO_ID, /live/VIDEO_ID, /v/VIDEO_ID
-      const pathSegments = parsed.pathname.split("/").filter(Boolean);
-      if (
-        pathSegments.length >= 2 &&
-        ["embed", "shorts", "live", "v"].includes(pathSegments[0])
-      ) {
-        const id = pathSegments[1];
-        if (id && YOUTUBE_ID_REGEX.test(id)) {
-          return id;
-        }
-      }
-    }
-  } catch {
-    // Non-standard URL string fallback regex
-    const regexFallback =
-      /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([a-zA-Z0-9_-]{11})/;
-    const match = rawUrl.match(regexFallback);
-    if (match?.[1] && YOUTUBE_ID_REGEX.test(match[1])) {
-      return match[1];
-    }
-  }
-
-  return null;
-}
 
 function extractVimeoVideoId(rawUrl: string): string | null {
   try {
@@ -104,7 +50,7 @@ function getEmbedConfig(rawUrl: string): VideoEmbedConfig {
   if (ytId) {
     return {
       kind: "iframe",
-      embedUrl: `https://www.youtube-nocookie.com/embed/${ytId}`,
+      embedUrl: buildYouTubeEmbedUrl(ytId),
     };
   }
 
