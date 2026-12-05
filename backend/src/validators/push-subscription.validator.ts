@@ -10,6 +10,7 @@
  */
 
 import type { NextFunction, Request, Response } from "express";
+import { isIP } from "node:net";
 
 export type PushSubscriptionBody = {
   endpoint?: unknown;
@@ -28,8 +29,30 @@ function invalidSubscription() {
   return error;
 }
 
-function validString(value: unknown, maxLength: number) {
+function validString(value: unknown, maxLength: number): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= maxLength;
+}
+
+function isSafePushEndpoint(value: unknown): value is string {
+  if (!validString(value, 2048)) {
+    return false;
+  }
+
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== "https:" || !parsed.hostname) {
+      return false;
+    }
+
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    if (host === "localhost" || host.endsWith(".local") || isIP(host) !== 0) {
+      return false;
+    }
+
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function hasOnlyFields(value: unknown, fields: string[]) {
@@ -46,7 +69,7 @@ export function validatePushSubscription(
   if (
     !body ||
     !hasOnlyFields(body, ["endpoint", "keys", "userAgent", "deviceLabel"]) ||
-    !validString(body?.endpoint, 2048) ||
+    !isSafePushEndpoint(body?.endpoint) ||
     !body.keys ||
     !hasOnlyFields(body.keys, ["p256dh", "auth"]) ||
     !validString(body.keys.p256dh, 512) ||

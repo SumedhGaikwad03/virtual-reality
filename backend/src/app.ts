@@ -52,6 +52,14 @@ import {
 const app = express();
 
 /*
+ * Reverse Proxy Trust:
+ * Trust the first reverse-proxy hop (Render / Vercel edge) so req.ip reflects the true client IP
+ * for express-rate-limit rather than collapsing all users into a single proxy IP bucket.
+ */
+const trustProxyHops = Number(process.env.TRUST_PROXY ?? 1);
+app.set("trust proxy", Number.isSafeInteger(trustProxyHops) && trustProxyHops >= 0 ? trustProxyHops : 1);
+
+/*
  * Security Headers (Helmet):
  * Applies baseline security headers (X-Content-Type-Options: nosniff, Referrer-Policy, X-Frame-Options: SAMEORIGIN).
  * - contentSecurityPolicy is disabled at the API boundary because this is a JSON REST service, not an HTML server.
